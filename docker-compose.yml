@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  db:
+    container_name: db
+    image: postgres:15
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    environment:
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+
+  bot:
+    container_name: bot
+    build: .
+    user: "${UID}:${GID}"
+    command: python bot/main.py
+    env_file:
+      - .env
+    environment:
+      - PYTHONDONTWRITEBYTECODE=1 
+      - PYTHONUNBUFFERED=1       
+    volumes:
+      - .:/app
+    depends_on:
+      - db
+      
+  web:
+    container_name: web
+    build: .
+    user: "${UID}:${GID}"
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}
+      - PYTHONDONTWRITEBYTECODE=1 
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:
